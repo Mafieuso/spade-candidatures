@@ -1,15 +1,12 @@
 # Candidatures Haut Gradé — Spade
 
-Site statique (GitHub Pages). Le candidat remplit son dossier, le lore de son personnage (modèle ou fichier),
-puis répond à 20 questions de lore tirées au sort (ordre et propositions mélangés). Quitter la page pendant
-l'épreuve (changement d'onglet, retour, rechargement) marque la question comme faute, sans prévenir le candidat.
+Site statique (GitHub Pages), sans serveur.
 
-À la fin, tout est envoyé dans un salon Discord via un webhook : nom, prénom, pourcentage de réussite, fautes,
-lien « Voir sur HQ » (`https://hq.yugenrp.com/lookup?steamid=<id>`), un fichier texte complet (dossier, lore, détail
-des réponses) et le fichier de lore s'il y en a un.
+- **Candidat** : dossier, famille noble facultative (Zogratis, Snyle, Niaflem, Grinberryall, avec un lore de maison obligatoire),
+  lore (modèle ou fichier), puis 20 questions tirées au sort. Quitter la page pendant l'épreuve = faute, sans prévenir.
+  À la fin, il télécharge un dossier scellé `.spade` qu'il envoie à un Haut Gradé.
+- **Haut Gradé** : `#verif` (bouton « Espace Haut Gradé »). On dépose un ou plusieurs `.spade` : nom, prénom, pourcentage,
+  fautes, détail des réponses, lore, bouton « Voir sur HQ » (`https://hq.yugenrp.com/lookup?steamid=<id>`).
+  Un dossier modifié à la main est signalé.
 
-## Configurer
-Mettre l'adresse du webhook dans `config.js` (Discord : salon → Intégrations → Webhooks).
-
-## Modifier les questions
-Éditer `tools/questions-source.js` (gardé en local, hors du dépôt public, car il contient les bonnes réponses) puis lancer `node tools/build.mjs` (génère `questions-data.js`).
+Questions : éditer `tools/questions-source.js` (local, non publié) puis `node tools/build.mjs`.
