@@ -47,6 +47,10 @@
     (function loop() { x.clearRect(0, 0, w, h); for (const p of P) { p.y -= p.v; p.d += .012; p.x += Math.sin(p.d) * .35; if (p.y < -10) Object.assign(p, mk(false)); x.beginPath(); x.fillStyle = p.g ? `rgba(193,39,45,${p.a})` : `rgba(240,200,90,${p.a})`; x.shadowBlur = 10; x.shadowColor = p.g ? '#c1272d' : '#d4af37'; x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } requestAnimationFrame(loop); })();
   })();
 
+  const halo = () => `<div class="halo"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><path id="hp" d="M150,150 m-118,0 a118,118 0 1,1 236,0 a118,118 0 1,1 -236,0"/></defs><circle cx="150" cy="150" r="138" class="h1"/><circle cx="150" cy="150" r="100" class="h2"/><text class="ht"><textPath href="#hp">♠ TROIS VOLONTÉS · UN ROYAUME · UN ORDRE ♠ SERVIR JUSQU’AU BOUT DU DEVOIR ·</textPath></text></svg><div class="sigil">♠</div></div>`;
+  // reflet qui suit la souris sur les cartes
+  addEventListener('pointermove', e => { const c = e.target.closest?.('.card,.pillar,.fam,.opt'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
+
   /* ---------- tirage ---------- */
   function draw() {
     const cats = [...new Set(window.BANK.map(q => q.c))];
@@ -67,13 +71,14 @@
     if (st?.done) return finished();
     if (st?.qs && st.idx >= st.qs.length) return conclude(st);
     if (st?.qs) return resume(st);
-    view(`<div class="hero"><div class="sigil">♠</div><small>Royaume de Spade</small><h1>Candidature<br>Haut Gradé</h1><div class="orn">♦</div>
-      <p>Les Hauts Gradés guident le Royaume sous l’autorité du Souverain. Prouve que ton nom mérite d’être prononcé parmi eux.</p></div>
-      <div class="pillars"><div class="pillar"><span>♠</span><b>Ton dossier</b><p>Identité, parcours, motivation, et ta maison si tu es de sang noble.</p></div>
-      <div class="pillar"><span>♦</span><b>Ton lore</b><p>Écris l’histoire de ton personnage, ou envoie le fichier qui la raconte.</p></div>
-      <div class="pillar"><span>♣</span><b>Ton épreuve</b><p>Vingt questions sur le Royaume. Aucune faveur, aucune seconde chance.</p></div></div>
-      <div class="card"><p>Prévois une trentaine de minutes, au calme. Réponds seul et sérieusement : chaque candidat reçoit des questions différentes.</p>
-      <div class="row"><button class="btn" id="go">Commencer ma candidature</button></div></div>`);
+    view(`<div class="hero">${halo()}<small>Royaume de Spade</small><h1>Candidature<br>Haut Gradé</h1><div class="orn">♦</div>
+      <p>Les Hauts Gradés guident le Royaume sous l’autorité du Souverain. Prouve que ton nom mérite d’être prononcé parmi eux.</p>
+      <div class="row" style="justify-content:center;margin-top:30px"><button class="btn big" id="go">Commencer ma candidature</button></div></div>
+      <div class="stats"><div><b>3</b><span>étapes</span></div><div><b>20</b><span>questions</span></div><div><b>90 s</b><span>par question</span></div><div><b>~30</b><span>minutes</span></div></div>
+      <div class="pillars"><div class="pillar"><i>I</i><span>♠</span><b>Ton dossier</b><p>Identité, parcours, motivation, et ta maison si tu es de sang noble.</p></div>
+      <div class="pillar"><i>II</i><span>♦</span><b>Ton lore</b><p>Écris l’histoire de ton personnage, ou envoie le fichier qui la raconte.</p></div>
+      <div class="pillar"><i>III</i><span>♣</span><b>Ton épreuve</b><p>Vingt questions sur le Royaume. Aucune faveur, aucune seconde chance.</p></div></div>
+      <div class="card quote"><p>« Trois volontés. Un royaume. Un ordre. »</p><p class="hint">Prévois une trentaine de minutes, au calme. Réponds seul et sérieusement : chaque candidat reçoit des questions différentes.</p></div>`);
     document.getElementById('go').onclick = stepForm;
   }
 
@@ -286,9 +291,22 @@
     return { data, valid, g: await grade(data.qs) };
   }
   function login(msg) {
-    view(`<div class="hero" style="padding-bottom:6px"><div class="sigil">♠</div><small>Panel Haut Gradé</small><h1 style="font-size:clamp(1.7rem,5vw,2.6rem)">Accès réservé</h1></div>
-      <form class="card" id="lf" style="max-width:460px;margin:0 auto"><label>Pseudo</label><input name="u" autocomplete="username" required><label>Code</label><input type="password" name="k" autocomplete="current-password" required><div class="err" id="err">${esc(msg || '')}</div><div class="row"><button class="btn" type="submit">Entrer</button></div></form>`);
-    document.getElementById('lf').onsubmit = e => { e.preventDefault(); localStorage.setItem(KKEY, e.target.u.value.trim().toLowerCase() + ':' + e.target.k.value.trim()); verif(); };
+    view(`<div class="hero" style="padding-bottom:6px">${halo()}<small>Panel Haut Gradé</small><h1 style="font-size:clamp(1.7rem,5vw,2.6rem)">Accès réservé</h1></div>
+      <form class="card login" id="lf" method="post" action="#verif" autocomplete="on"><label for="username">Pseudo</label><input id="username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required><label for="password">Code</label><input id="password" type="password" name="password" autocomplete="current-password" required><div class="err" id="err">${esc(msg || '')}</div><div class="row"><button class="btn" type="submit" id="in">Entrer</button></div><p class="hint">Ton navigateur te proposera d’enregistrer le code : accepte, et tu seras reconnecté automatiquement.</p></form>`);
+    const form = document.getElementById('lf'), err = document.getElementById('err');
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const u = form.username.value.trim(), c = form.password.value.trim(), key = u.toLowerCase() + ':' + c;
+      document.getElementById('in').disabled = true; err.textContent = 'Vérification…';
+      try {
+        LIST = (await call('GET', 'list', null, key)).list;
+        localStorage.setItem(KKEY, key);
+        try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: u, password: c, name: u })); } catch { /* le navigateur refuse : sans gravité */ }
+        history.replaceState(null, '', '#verif'); panel();
+      } catch (x) { document.getElementById('in').disabled = false; err.textContent = x.status === 401 ? 'Pseudo ou code incorrect.' : x.message; }
+    };
+    // code déjà enregistré dans le navigateur : connexion directe
+    if (!msg && window.PasswordCredential) navigator.credentials.get({ password: true, mediation: 'optional' }).then(cr => { if (cr && cr.password && document.getElementById('lf') === form) { form.username.value = cr.id; form.password.value = cr.password; form.requestSubmit(); } }).catch(() => {});
   }
   const cls = p => p >= 70 ? 'hi' : p >= 45 ? 'mid' : 'lo';
   const steam = id => `https://hq.yugenrp.com/lookup?steamid=${encodeURIComponent(id)}`;
@@ -307,7 +325,7 @@
       <div class="card"><div class="toolbar"><input id="q" placeholder="Rechercher un nom, un Steam ID, un Discord…" value="${esc(q)}" style="flex:1;min-width:220px"><select id="sort" style="width:auto"><option value="pct">Meilleure réussite</option><option value="date">Plus récentes</option><option value="name">Nom</option></select></div><div id="rows"></div></div>`, true);
     document.getElementById('sort').value = sortBy;
     document.getElementById('rf').onclick = verif;
-    document.getElementById('out').onclick = () => { localStorage.removeItem(KKEY); login(); };
+    document.getElementById('out').onclick = () => { localStorage.removeItem(KKEY); try { navigator.credentials.preventSilentAccess(); } catch { /* */ } login('Tu es déconnecté.'); };
     document.getElementById('sort').onchange = e => { sortBy = e.target.value; rows(); };
     document.getElementById('q').oninput = e => { q = e.target.value; rows(); };
     rows();

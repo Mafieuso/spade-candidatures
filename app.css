@@ -158,3 +158,40 @@ body.focus .top{opacity:.5}
 .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 @media print{.top,.foot,#fx,.vig,.bg,.row{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;border:1px solid #999;background:#fff}}
 [hidden]{display:none!important}
+/* ===== v3 : finitions ===== */
+.bg{background:radial-gradient(ellipse 70% 45% at 50% -5%,rgba(130,60,230,.42),transparent 65%),radial-gradient(ellipse 55% 45% at 105% 95%,rgba(200,35,45,.3),transparent 60%),radial-gradient(ellipse 45% 40% at -5% 75%,rgba(60,90,220,.22),transparent 60%),radial-gradient(ellipse 40% 30% at 50% 110%,rgba(212,175,55,.12),transparent 70%),var(--bg)}
+body::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.halo{position:relative;width:210px;height:210px;margin:0 auto 4px;display:grid;place-items:center}
+.halo svg{position:absolute;inset:0;width:100%;height:100%;animation:spin 70s linear infinite;overflow:visible}
+.halo .h1{fill:none;stroke:rgba(212,175,55,.35);stroke-width:1;stroke-dasharray:2 7}
+.halo .h2{fill:radial-gradient(circle,rgba(212,175,55,.1),transparent);fill:rgba(212,175,55,.04);stroke:rgba(212,175,55,.5);stroke-width:1}
+.halo .ht{fill:rgba(243,220,146,.62);font:600 11.5px 'Cinzel',serif;letter-spacing:3.2px}
+.halo::before{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,rgba(212,175,55,.38),rgba(140,60,230,.18) 45%,transparent 70%);filter:blur(16px);animation:pulse 4s ease-in-out infinite}
+.halo .sigil{position:relative;font-size:4.6rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.55;transform:scale(1.12)}}
+.hero h1{background-size:100% 220%;animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{50%{background-position:0 100%}}
+.hero{padding-top:20px}
+.btn.big{padding:17px 40px;font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:34px 0 8px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.025),transparent)}
+.stats div{text-align:center;padding:18px 8px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
+.stats b{display:block;font:700 1.7rem 'Cinzel',serif;color:var(--gold2);text-shadow:0 0 20px rgba(212,175,55,.35)}
+.stats span{font:.68rem 'Cinzel',serif;letter-spacing:.22em;text-transform:uppercase;color:var(--mut)}
+@media (max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}}
+.pillar{overflow:hidden}
+.pillar i{position:absolute;top:10px;right:14px;font:700 2.6rem 'Cinzel',serif;font-style:normal;color:rgba(212,175,55,.08)}
+.card.quote{text-align:center}
+.card.quote p:first-child{font:italic 1.35rem 'IM Fell English',serif;color:var(--gold2);margin-bottom:6px}
+/* coins dorés + reflet souris */
+.card::before{content:"";position:absolute;inset:-1px;pointer-events:none;background:linear-gradient(var(--gold),var(--gold)) left top/16px 1px,linear-gradient(var(--gold),var(--gold)) left top/1px 16px,linear-gradient(var(--gold),var(--gold)) right top/16px 1px,linear-gradient(var(--gold),var(--gold)) right top/1px 16px,linear-gradient(var(--gold),var(--gold)) left bottom/16px 1px,linear-gradient(var(--gold),var(--gold)) left bottom/1px 16px,linear-gradient(var(--gold),var(--gold)) right bottom/16px 1px,linear-gradient(var(--gold),var(--gold)) right bottom/1px 16px;background-repeat:no-repeat;opacity:.75}
+.card::after,.pillar::after,.fam::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(212,175,55,.07),transparent 45%)}
+.card:hover::after,.pillar:hover::after,.fam:hover::before{opacity:1}
+.card{backdrop-filter:blur(6px);background:linear-gradient(180deg,rgba(24,17,38,.92),rgba(13,9,21,.94))}
+.card.login{max-width:440px;margin:0 auto}
+.top{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.nav a[href="#verif"]{border-color:var(--line2)}
+input::placeholder,textarea::placeholder{color:#5d5273}
+.qtext{font-family:'IM Fell English',serif}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#07050c}::-webkit-scrollbar-thumb{background:#2b1f3d;border:2px solid #07050c;border-radius:6px}::-webkit-scrollbar-thumb:hover{background:#4a3566}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
