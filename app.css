@@ -1,0 +1,71 @@
+:root{--bg:#07050b;--panel:#100b18;--panel2:#171021;--line:#2e2140;--gold:#d4af37;--gold2:#f1d98a;--red:#c1272d;--ice:#9db8ff;--txt:#e9e3f3;--mut:#9a8fb0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.55 'IM Fell English',Georgia,serif}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% -10%,rgba(120,60,200,.28),transparent 60%),radial-gradient(ellipse at 90% 100%,rgba(193,39,45,.16),transparent 55%),var(--bg)}
+.bg::after{content:"♠";position:absolute;right:-6vw;bottom:-14vw;font-size:42vw;line-height:1;color:rgba(212,175,55,.035)}
+main{max-width:860px;margin:0 auto;padding:28px 18px 80px}
+h1,h2,h3{font-family:'Cinzel',serif;letter-spacing:.06em;margin:0}
+h1{font-size:clamp(1.6rem,5vw,2.6rem);color:var(--gold2);text-shadow:0 0 28px rgba(212,175,55,.35)}
+h2{font-size:1.3rem;color:var(--gold2)}
+.crest{text-align:center;padding:26px 0 10px}
+.crest .sp{font-size:3rem;color:var(--gold);text-shadow:0 0 30px rgba(212,175,55,.6)}
+.crest small{display:block;font:.8rem 'Cinzel',serif;letter-spacing:.4em;text-transform:uppercase;color:var(--mut);margin-top:4px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-top:2px solid var(--gold);padding:22px 24px;margin:18px 0;box-shadow:0 16px 50px rgba(0,0,0,.5)}
+.card p{margin:.4em 0}
+.steps{display:flex;gap:8px;justify-content:center;margin:12px 0 4px}
+.steps i{width:34px;height:4px;background:var(--line)}
+.steps i.on{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font:.78rem 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:14px 0 5px}
+label em{color:var(--red);font-style:normal}
+input,select,textarea{width:100%;background:#0b0711;color:var(--txt);border:1px solid var(--line);padding:10px 12px;font:inherit;border-radius:2px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(212,175,55,.18)}
+textarea{min-height:110px;resize:vertical}
+.hint{font-size:.88rem;color:var(--mut);margin-top:4px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;padding:11px 26px;font:700 .9rem 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;color:#1a1204;background:linear-gradient(180deg,var(--gold2),var(--gold));border:1px solid #8a6d12;box-shadow:0 0 22px rgba(212,175,55,.3);transition:.15s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--gold2);box-shadow:none;border-color:var(--line)}
+.btn.sm{padding:6px 12px;font-size:.72rem}
+.btn.no{background:#7a1519;color:#fff;border-color:#c1272d}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.err{color:#ff8c93;margin-top:12px;min-height:1.2em}
+.tabs{display:flex;gap:8px;margin:6px 0 4px}
+.tabs button{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px;border:1px solid var(--line);font:.8rem 'Cinzel',serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.tabs button.on{border-color:var(--gold);color:var(--gold2);background:rgba(212,175,55,.08)}
+.count{float:right;font-size:.75rem;color:var(--mut);letter-spacing:0;text-transform:none;font-family:'IM Fell English',serif}
+.drop{border:2px dashed var(--line);padding:26px;text-align:center;color:var(--mut)}
+.drop b{color:var(--gold2)}
+/* épreuve */
+.quiz{user-select:none;-webkit-user-select:none}
+.qhead{display:flex;justify-content:space-between;align-items:center;font:.8rem 'Cinzel',serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.dots{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+.dots i{width:14px;height:6px;background:var(--line)}.dots i.done{background:var(--gold)}.dots i.cur{background:var(--ice);box-shadow:0 0 8px var(--ice)}
+.qtext{font-size:1.3rem;margin:16px 0 18px;color:#fff}
+.opts{display:grid;gap:10px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:13px 16px;border:1px solid var(--line);background:#0b0711;transition:.12s}
+.opt:hover{border-color:var(--gold);background:rgba(212,175,55,.06)}
+.opt.sel{border-color:var(--gold2);background:rgba(212,175,55,.16);box-shadow:inset 3px 0 0 var(--gold)}
+.opt b{font-family:'Cinzel',serif;color:var(--gold);margin-right:10px}
+.tbar{height:5px;background:var(--line);margin-top:18px}.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--red),var(--gold))}
+.done{text-align:center;padding:40px 10px}
+.done .sp{font-size:3.4rem;color:var(--gold)}
+/* admin */
+.wide{max-width:1180px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th{font:.72rem 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid rgba(46,33,64,.6);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:rgba(212,175,55,.06)}
+.pct{font:700 1.1rem 'Cinzel',serif}
+.pct.hi{color:#7be0a0}.pct.mid{color:var(--gold2)}.pct.lo{color:#ff8c93}
+.pill{display:inline-block;padding:2px 9px;border:1px solid var(--line);font-size:.78rem;color:var(--mut)}
+.pill.ok{border-color:#2f8f57;color:#7be0a0}.pill.no{border-color:#a3262c;color:#ff8c93}.pill.warn{border-color:#a8841a;color:var(--gold2)}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:6px 16px}
+@media (max-width:640px){.kv{grid-template-columns:1fr}}
+.kv dt{color:var(--mut);font:.76rem 'Cinzel',serif;letter-spacing:.12em;text-transform:uppercase;padding-top:3px}
+.kv dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.qa{border:1px solid var(--line);margin:8px 0;padding:10px 14px;background:#0b0711}
+.qa.ok{border-left:4px solid #2f8f57}.qa.no{border-left:4px solid #a3262c}.qa.f{border-left:4px solid var(--gold)}
+.qa .o{color:var(--mut);font-size:.92rem;margin:2px 0}.qa .o.good{color:#7be0a0}.qa .o.bad{color:#ff8c93}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
