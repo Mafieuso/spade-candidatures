@@ -64,7 +64,7 @@
   /* ---------- accueil ---------- */
   function home() {
     const st = load();
-    if (st?.done) return finished(st.file, st.name);
+    if (st?.done) return finished();
     if (st?.qs && st.idx >= st.qs.length) return conclude(st);
     if (st?.qs) return resume(st);
     view(`<div class="hero"><div class="sigil">♠</div><small>Royaume de Spade</small><h1>Candidature<br>Haut Gradé</h1><div class="orn">♦</div>
@@ -252,72 +252,103 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(file instanceof Blob ? file : new Blob([file], { type: 'application/octet-stream' }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  async function conclude(st) {
-    view(`<div class="card seal"><div class="wax">♠</div><h2>Scellage de ton dossier…</h2><p class="hint">Ne ferme pas cette page.</p></div>`);
-    const file = await seal(st), name = `candidature-${(st.form.first + '-' + st.form.last).replace(/[^\w\-]+/g, '_')}.spade`;
-    store({ done: true, file, name }); finished(file, name, true);
+  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3000' : 'https://spade-admin.onrender.com';
+  fetch(API + '/api/cand/ping').catch(() => {}); // réveille le serveur pendant que le candidat remplit son dossier
+  async function call(method, p, body, key) {
+    const r = await fetch(API + '/api/cand/' + p, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'X-Admin-Key': key } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'Erreur ' + r.status); e.status = r.status; throw e; }
+    return j;
   }
-  function finished(file, name, auto) {
-    view(`${steps(4)}<div class="card seal"><div class="wax">♠</div><h2>Ton dossier est scellé</h2>
-      <p>Tout est terminé de ton côté. Il reste à remettre ton dossier aux Hauts Gradés.</p>
-      <div class="steps-list"><div>Télécharge ton dossier scellé ci-dessous.</div><div>Envoie ce fichier en message privé à un Haut Gradé sur Discord.</div><div>Ne le modifie pas : un dossier altéré est refusé.</div></div>
-      <div class="row" style="justify-content:center"><button class="btn" id="dl">Télécharger mon dossier</button></div>
-      <p class="hint">Tu seras contacté sur Discord pour la suite.</p></div>`);
+  async function conclude(st) {
+    view(`<div class="card seal"><div class="wax">♠</div><h2>Transmission au Royaume…</h2><p class="hint">Ne ferme pas cette page, cela peut prendre jusqu’à une minute.</p></div>`);
+    const file = st.file || await seal(st), name = `candidature-${(st.form.first + '-' + st.form.last).replace(/[^\w\-]+/g, '_')}.spade`;
+    st.file = file; store({ ...st, file });
+    let err = null;
+    for (let i = 0; i < 4; i++) {
+      try { await call('POST', 'submit', { sealed: file }); store({ done: true }); return finished(); }
+      catch (e) { err = e; if (e.status && e.status < 500) break; await new Promise(r => setTimeout(r, 4000)); }
+    }
+    if (err.status === 409) { store({ done: true }); return finished(); }
+    view(`<div class="card seal"><div class="wax">♠</div><h2>Transmission impossible</h2><p class="err">${esc(err.message)}</p><p>Tes réponses sont conservées. Réessaie dans un instant.</p>
+      <div class="row" style="justify-content:center"><button class="btn" id="retry">Réessayer</button><button class="btn ghost" id="dl">Télécharger mon dossier</button></div>
+      <p class="hint">Si le problème persiste, télécharge ton dossier et envoie-le à un Haut Gradé sur Discord.</p></div>`);
+    document.getElementById('retry').onclick = () => conclude(st);
     document.getElementById('dl').onclick = () => download(file, name);
-    if (auto) download(file, name);
+  }
+  function finished() {
+    view(`${steps(4)}<div class="card seal"><div class="wax">♠</div><h2>Candidature transmise</h2>
+      <p>Ton dossier, ton lore et tes réponses ont été remis aux Hauts Gradés.</p>
+      <p class="hint">Tu seras contacté sur Discord pour la suite. Tu peux fermer cette page.</p></div>`);
   }
 
-  /* ---------- espace Haut Gradé ---------- */
-  const files = [];
+  /* ---------- panel Haut Gradé ---------- */
+  const KKEY = 'spade_hg_key';
+  const getKey = () => localStorage.getItem(KKEY) || '';
   async function readSealed(text) {
     const o = JSON.parse(text); if (!o.spade || !o.d) throw new Error('format');
     const valid = (await sha(SALT + o.d)) === o.s, data = JSON.parse(dec(o.d));
     return { data, valid, g: await grade(data.qs) };
   }
-  function verif() {
-    view(`<div class="hero" style="padding-bottom:6px"><small>Espace Haut Gradé</small><h1 style="font-size:clamp(1.7rem,5vw,2.6rem)">Dossiers de candidature</h1></div>
-      <label class="drop" id="drop"><input type="file" id="file" multiple accept=".spade" hidden><span class="ic">♠</span><div>Dépose ici les dossiers <b>.spade</b> reçus, ou clique pour les choisir</div></label>
-      <div id="list"></div>`, true);
-    const dz = document.getElementById('drop');
-    const add = async fl => {
-      for (const f of fl) {
-        try { const r = await readSealed(await f.text()); r.name = f.name; files.push(r); }
-        catch { files.push({ bad: true, name: f.name }); }
-      }
-      paint();
-    };
-    document.getElementById('file').onchange = e => add([...e.target.files]);
-    ['dragover', 'dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
-    dz.addEventListener('drop', e => add([...e.dataTransfer.files]));
-    paint();
+  function login(msg) {
+    view(`<div class="hero" style="padding-bottom:6px"><div class="sigil">♠</div><small>Panel Haut Gradé</small><h1 style="font-size:clamp(1.7rem,5vw,2.6rem)">Accès réservé</h1></div>
+      <form class="card" id="lf" style="max-width:460px;margin:0 auto"><label>Clé d’accès</label><input type="password" name="k" autocomplete="current-password" required><div class="err" id="err">${esc(msg || '')}</div><div class="row"><button class="btn" type="submit">Entrer</button></div></form>`);
+    document.getElementById('lf').onsubmit = e => { e.preventDefault(); localStorage.setItem(KKEY, e.target.k.value.trim()); verif(); };
   }
   const cls = p => p >= 70 ? 'hi' : p >= 45 ? 'mid' : 'lo';
   const steam = id => `https://hq.yugenrp.com/lookup?steamid=${encodeURIComponent(id)}`;
-  function paint() {
-    const el = document.getElementById('list'); if (!el) return;
-    if (!files.length) { el.innerHTML = ''; return; }
-    const rows = files.map((r, i) => ({ r, i })).sort((a, b) => (b.r.g?.pct ?? -1) - (a.r.g?.pct ?? -1));
-    el.innerHTML = `<div class="card"><h2>${files.length} candidature${files.length > 1 ? 's' : ''} <small>triées par réussite</small></h2>` + rows.map(({ r, i }) => {
-      if (r.bad) return `<div class="qa no"><b>${esc(r.name)}</b> — fichier illisible</div>`;
-      const f = r.data.form, g = r.g;
-      return `<div class="qa ${r.valid ? (g.pct >= 70 ? 'ok' : g.pct >= 45 ? 'f' : 'no') : 'no'}" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b style="font:700 1.05rem 'Cinzel',serif">${esc(f.first)} ${esc(f.last)}</b><br><span class="pill">${esc(f.target)}</span>${r.data.family ? `<span class="pill">Maison ${esc(FAMS[r.data.family]?.n)}</span>` : ''}${g.fautes ? `<span class="pill warn">${g.fautes} faute${g.fautes > 1 ? 's' : ''}</span>` : ''}${r.valid ? '' : '<span class="pill bad">dossier modifié</span>'}</div>
-        <div style="font:700 1.7rem 'Cinzel',serif;color:${g.pct >= 70 ? 'var(--gold2)' : 'var(--txt)'}">${g.pct} %</div>
-        <button class="btn sm ghost" data-d="${i}">Détail</button><a class="btn sm" href="${steam(f.steamId)}" target="_blank" rel="noopener">Voir sur HQ</a></div>`;
-    }).join('') + '</div>';
-    el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => detail(+b.dataset.d));
+  let LIST = [], sortBy = 'pct', q = '';
+  async function verif() {
+    if (!getKey()) return login();
+    view(`<div class="card seal"><div class="wax">♠</div><h2>Ouverture des archives…</h2><p class="hint">Le serveur peut mettre jusqu’à une minute à se réveiller.</p></div>`, true);
+    try { LIST = (await call('GET', 'list', null, getKey())).list; }
+    catch (e) { if (e.status === 401) { localStorage.removeItem(KKEY); return login('Clé incorrecte.'); } return view(`<div class="card"><h2>Serveur injoignable</h2><p class="err">${esc(e.message)}</p><div class="row"><button class="btn" id="re">Réessayer</button></div></div>`, true), document.getElementById('re').onclick = verif; }
+    panel();
   }
-  function detail(i) {
-    const r = files[i], d = r.data, f = d.form, g = r.g, fam = d.family ? FAMS[d.family] : null;
+  function panel() {
+    const n = LIST.length, avg = n ? Math.round(LIST.reduce((s, x) => s + x.pct, 0) / n) : 0, good = LIST.filter(x => x.pct >= 70).length;
+    view(`<div class="toolbar"><div><small style="font:.78rem 'Cinzel',serif;letter-spacing:.4em;color:var(--mut)">PANEL HAUT GRADÉ</small><h1 style="font-size:1.9rem;color:var(--gold2)">Candidatures</h1></div><div class="row" style="margin:0"><button class="btn ghost sm" id="rf">Actualiser</button><button class="btn ghost sm" id="out">Se déconnecter</button></div></div>
+      <div class="pillars" style="margin:18px 0"><div class="pillar"><span>${n}</span><b>Candidatures</b></div><div class="pillar"><span>${avg} %</span><b>Réussite moyenne</b></div><div class="pillar"><span>${good}</span><b>À 70 % ou plus</b></div></div>
+      <div class="card"><div class="toolbar"><input id="q" placeholder="Rechercher un nom, un Steam ID, un Discord…" value="${esc(q)}" style="flex:1;min-width:220px"><select id="sort" style="width:auto"><option value="pct">Meilleure réussite</option><option value="date">Plus récentes</option><option value="name">Nom</option></select></div><div id="rows"></div></div>`, true);
+    document.getElementById('sort').value = sortBy;
+    document.getElementById('rf').onclick = verif;
+    document.getElementById('out').onclick = () => { localStorage.removeItem(KKEY); login(); };
+    document.getElementById('sort').onchange = e => { sortBy = e.target.value; rows(); };
+    document.getElementById('q').oninput = e => { q = e.target.value; rows(); };
+    rows();
+  }
+  function rows() {
+    const t = q.trim().toLowerCase();
+    const l = LIST.filter(x => !t || [x.first, x.last, x.steamId, x.discord, x.target].join(' ').toLowerCase().includes(t))
+      .sort((a, b) => sortBy === 'pct' ? b.pct - a.pct : sortBy === 'date' ? b.at.localeCompare(a.at) : (a.last + a.first).localeCompare(b.last + b.first));
+    const el = document.getElementById('rows');
+    if (!l.length) { el.innerHTML = `<p class="hint" style="text-align:center;padding:20px">${LIST.length ? 'Aucun résultat.' : 'Aucune candidature pour le moment.'}</p>`; return; }
+    el.innerHTML = l.map(x => { const fam = FAMS[x.family]; return `<div class="qa ${x.pct >= 70 ? 'ok' : x.pct >= 45 ? 'f' : 'no'}" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div class="ring ${cls(x.pct)}" style="--p:${x.pct};width:62px;height:62px"><b style="font-size:.95rem">${x.pct}%</b></div>
+      <div style="flex:1;min-width:200px"><b style="font:700 1.05rem 'Cinzel',serif">${esc(x.first)} ${esc(x.last)}</b><br><span class="pill">${esc(x.target)}</span>${fam ? `<span class="pill" style="border-color:${fam.c};color:${fam.c}">${fam.sg} ${fam.n}</span>` : ''}${x.fautes ? `<span class="pill warn">${x.fautes} faute${x.fautes > 1 ? 's' : ''}</span>` : ''}${x.valid ? '' : '<span class="pill bad">dossier modifié</span>'}<span class="pill">${new Date(x.at).toLocaleDateString('fr-FR')}</span></div>
+      <button class="btn sm ghost" data-d="${x.id}">Ouvrir</button><a class="btn sm" href="${steam(x.steamId)}" target="_blank" rel="noopener">Voir sur HQ</a></div>`; }).join('');
+    el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => open(b.dataset.d));
+  }
+  async function open(id) {
+    view(`<div class="card seal"><div class="wax">♠</div><h2>Ouverture du dossier…</h2></div>`, true);
+    try { const row = await call('GET', id, null, getKey()); detail(await readSealed(row.sealed), row); }
+    catch (e) { view(`<div class="card"><h2>Dossier illisible</h2><p class="err">${esc(e.message)}</p><div class="row"><button class="btn" id="back">Retour</button></div></div>`, true); document.getElementById('back').onclick = panel; }
+  }
+  function detail(r, row) {
+    const d = r.data, f = d.form, g = r.g, fam = d.family ? FAMS[d.family] : null;
     const kv = a => `<dl class="kv">${a.filter(x => x[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
-    view(`<div class="toolbar"><button class="btn ghost sm" id="back">← Retour</button><a class="btn sm" href="${steam(f.steamId)}" target="_blank" rel="noopener">Voir sur HQ</a></div>
+    view(`<div class="toolbar"><button class="btn ghost sm" id="back">← Toutes les candidatures</button><div class="row" style="margin:0"><button class="btn ghost sm" id="del">Supprimer</button><a class="btn sm" href="${steam(f.steamId)}" target="_blank" rel="noopener">Voir sur HQ</a></div></div>
       <div class="card ${fam ? 'acc' : ''}" ${fam ? `style="--acc:${fam.c}"` : ''}><div class="res-head"><div class="ring ${cls(g.pct)}" style="--p:${g.pct}"><b>${g.pct}%</b></div><div><h2>${esc(f.first)} ${esc(f.last)}</h2>
-        <div><span class="pill ${g.pct >= 70 ? 'ok' : ''}">${g.correct} / ${g.total} bonnes réponses</span>${g.fautes ? `<span class="pill warn">${g.fautes} page(s) quittée(s) — sans fautes : ${g.rawPct} %</span>` : '<span class="pill ok">aucune faute</span>'}${r.valid ? '' : '<span class="pill bad">dossier modifié après scellage</span>'}${fam ? `<span class="pill" style="border-color:${fam.c};color:${fam.c}">${fam.sg} Maison ${fam.n}</span>` : ''}</div></div></div></div>
+        <div><span class="pill ${g.pct >= 70 ? 'ok' : ''}">${g.correct} / ${g.total} bonnes réponses</span>${g.fautes ? `<span class="pill warn">${g.fautes} page(s) quittée(s) — sans fautes : ${g.rawPct} %</span>` : '<span class="pill ok">aucune faute</span>'}${r.valid ? '' : '<span class="pill bad">dossier modifié après scellage</span>'}${fam ? `<span class="pill" style="border-color:${fam.c};color:${fam.c}">${fam.sg} Maison ${fam.n}</span>` : ''}<span class="pill">reçue le ${new Date(row.at).toLocaleString('fr-FR')}</span></div></div></div></div>
       <div class="card"><h2>Dossier</h2>${kv([['Steam ID 64', f.steamId], ['Discord', f.discord], ['Poste visé', f.target], ['Rang actuel', f.rankNow], ['Pôle', f.poleNow], ['Clan', f.clan], ['Magie', f.magic], ['Dans Spade depuis', f.since], ['Disponibilités', f.availability], ['Motivation', f.motivation], ['Expérience', f.experience], ['Points forts', f.strengths], ['Points faibles', f.weaknesses], ['Rôle d’un Haut Gradé', f.vision]])}</div>
       <div class="card"><h2>Lore</h2>${d.lore.mode === 'fichier' ? `<p>Fichier envoyé : <b>${esc(d.lore.fileName)}</b></p><div class="row"><button class="btn sm" id="lf">Télécharger le fichier</button></div>` : kv(LORE.map(([k, t]) => [t, d.lore.sections[k]]))}</div>
       ${fam ? `<div class="card acc" style="--acc:${fam.c}"><h2>Lore de la maison ${fam.n}</h2>${kv(NOBLE.map(([k, t]) => [t, d.noble[k]]))}</div>` : ''}
-      <div class="card"><h2>Détail des réponses</h2>${g.qs.map((q, n) => `<div class="qa ${q.left ? 'f' : q.choice === q.answer ? 'ok' : 'no'}"><b>${n + 1}. ${esc(q.q)}</b>${q.left ? ' <span class="pill warn">faute : page quittée</span>' : ''}${q.o.map((o, j) => `<div class="o ${j === q.answer ? 'good' : j === q.choice ? 'bad' : ''}">${j === q.answer ? '✔' : j === q.choice ? '✘' : '·'} ${esc(o)}${j === q.choice ? ' ← réponse du candidat' : ''}</div>`).join('')}${q.choice === -1 ? '<div class="o bad">Aucune réponse</div>' : ''}<div class="o">${Math.round(q.ms / 1000)} s</div></div>`).join('')}</div>`, true);
-    document.getElementById('back').onclick = verif;
+      <div class="card"><h2>Détail des réponses</h2>${g.qs.map((x, n) => `<div class="qa ${x.left ? 'f' : x.choice === x.answer ? 'ok' : 'no'}"><b>${n + 1}. ${esc(x.q)}</b>${x.left ? ' <span class="pill warn">faute : page quittée</span>' : ''}${x.o.map((o, j) => `<div class="o ${j === x.answer ? 'good' : j === x.choice ? 'bad' : ''}">${j === x.answer ? '✔' : j === x.choice ? '✘' : '·'} ${esc(o)}${j === x.choice ? ' ← réponse du candidat' : ''}</div>`).join('')}${x.choice === -1 ? '<div class="o bad">Aucune réponse</div>' : ''}<div class="o">${Math.round(x.ms / 1000)} s</div></div>`).join('')}</div>`, true);
+    document.getElementById('back').onclick = panel;
+    document.getElementById('del').onclick = async () => {
+      if (!confirm(`Supprimer définitivement la candidature de ${f.first} ${f.last} ? Cette action est irréversible.`)) return;
+      await call('DELETE', row.id, null, getKey()); LIST = LIST.filter(x => x.id !== row.id); panel();
+    };
     const lf = document.getElementById('lf');
     if (lf) lf.onclick = () => { const m = /^data:[^,]*,(.*)$/.exec(d.lore.fileData); const bin = atob(m ? m[1] : d.lore.fileData), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); download(new Blob([a]), d.lore.fileName); };
   }
