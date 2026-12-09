@@ -248,10 +248,6 @@
     const d = enc(JSON.stringify(data));
     return JSON.stringify({ spade: 1, d, s: await sha(SALT + d) });
   }
-  function download(file, name) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file instanceof Blob ? file : new Blob([file], { type: 'application/octet-stream' }));
-    a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3000' : 'https://spade-admin.onrender.com';
   fetch(API + '/api/cand/ping').catch(() => {}); // réveille le serveur pendant que le candidat remplit son dossier
   async function call(method, p, body, key) {
@@ -271,10 +267,9 @@
     }
     if (err.status === 409) { store({ done: true }); return finished(); }
     view(`<div class="card seal"><div class="wax">♠</div><h2>Transmission impossible</h2><p class="err">${esc(err.message)}</p><p>Tes réponses sont conservées. Réessaie dans un instant.</p>
-      <div class="row" style="justify-content:center"><button class="btn" id="retry">Réessayer</button><button class="btn ghost" id="dl">Télécharger mon dossier</button></div>
-      <p class="hint">Si le problème persiste, télécharge ton dossier et envoie-le à un Haut Gradé sur Discord.</p></div>`);
+      <div class="row" style="justify-content:center"><button class="btn" id="retry">Réessayer</button></div>
+      <p class="hint">Si le problème persiste, garde cette page ouverte et préviens un Haut Gradé sur Discord.</p></div>`);
     document.getElementById('retry').onclick = () => conclude(st);
-    document.getElementById('dl').onclick = () => download(file, name);
   }
   function finished() {
     view(`${steps(4)}<div class="card seal"><div class="wax">♠</div><h2>Candidature transmise</h2>
@@ -292,8 +287,8 @@
   }
   function login(msg) {
     view(`<div class="hero" style="padding-bottom:6px"><div class="sigil">♠</div><small>Panel Haut Gradé</small><h1 style="font-size:clamp(1.7rem,5vw,2.6rem)">Accès réservé</h1></div>
-      <form class="card" id="lf" style="max-width:460px;margin:0 auto"><label>Clé d’accès</label><input type="password" name="k" autocomplete="current-password" required><div class="err" id="err">${esc(msg || '')}</div><div class="row"><button class="btn" type="submit">Entrer</button></div></form>`);
-    document.getElementById('lf').onsubmit = e => { e.preventDefault(); localStorage.setItem(KKEY, e.target.k.value.trim()); verif(); };
+      <form class="card" id="lf" style="max-width:460px;margin:0 auto"><label>Pseudo</label><input name="u" autocomplete="username" required><label>Code</label><input type="password" name="k" autocomplete="current-password" required><div class="err" id="err">${esc(msg || '')}</div><div class="row"><button class="btn" type="submit">Entrer</button></div></form>`);
+    document.getElementById('lf').onsubmit = e => { e.preventDefault(); localStorage.setItem(KKEY, e.target.u.value.trim().toLowerCase() + ':' + e.target.k.value.trim()); verif(); };
   }
   const cls = p => p >= 70 ? 'hi' : p >= 45 ? 'mid' : 'lo';
   const steam = id => `https://hq.yugenrp.com/lookup?steamid=${encodeURIComponent(id)}`;
@@ -302,7 +297,7 @@
     if (!getKey()) return login();
     view(`<div class="card seal"><div class="wax">♠</div><h2>Ouverture des archives…</h2><p class="hint">Le serveur peut mettre jusqu’à une minute à se réveiller.</p></div>`, true);
     try { LIST = (await call('GET', 'list', null, getKey())).list; }
-    catch (e) { if (e.status === 401) { localStorage.removeItem(KKEY); return login('Clé incorrecte.'); } return view(`<div class="card"><h2>Serveur injoignable</h2><p class="err">${esc(e.message)}</p><div class="row"><button class="btn" id="re">Réessayer</button></div></div>`, true), document.getElementById('re').onclick = verif; }
+    catch (e) { if (e.status === 401) { localStorage.removeItem(KKEY); return login('Pseudo ou code incorrect.'); } return view(`<div class="card"><h2>Serveur injoignable</h2><p class="err">${esc(e.message)}</p><div class="row"><button class="btn" id="re">Réessayer</button></div></div>`, true), document.getElementById('re').onclick = verif; }
     panel();
   }
   function panel() {
@@ -341,7 +336,7 @@
       <div class="card ${fam ? 'acc' : ''}" ${fam ? `style="--acc:${fam.c}"` : ''}><div class="res-head"><div class="ring ${cls(g.pct)}" style="--p:${g.pct}"><b>${g.pct}%</b></div><div><h2>${esc(f.first)} ${esc(f.last)}</h2>
         <div><span class="pill ${g.pct >= 70 ? 'ok' : ''}">${g.correct} / ${g.total} bonnes réponses</span>${g.fautes ? `<span class="pill warn">${g.fautes} page(s) quittée(s) — sans fautes : ${g.rawPct} %</span>` : '<span class="pill ok">aucune faute</span>'}${r.valid ? '' : '<span class="pill bad">dossier modifié après scellage</span>'}${fam ? `<span class="pill" style="border-color:${fam.c};color:${fam.c}">${fam.sg} Maison ${fam.n}</span>` : ''}<span class="pill">reçue le ${new Date(row.at).toLocaleString('fr-FR')}</span></div></div></div></div>
       <div class="card"><h2>Dossier</h2>${kv([['Steam ID 64', f.steamId], ['Discord', f.discord], ['Poste visé', f.target], ['Rang actuel', f.rankNow], ['Pôle', f.poleNow], ['Clan', f.clan], ['Magie', f.magic], ['Dans Spade depuis', f.since], ['Disponibilités', f.availability], ['Motivation', f.motivation], ['Expérience', f.experience], ['Points forts', f.strengths], ['Points faibles', f.weaknesses], ['Rôle d’un Haut Gradé', f.vision]])}</div>
-      <div class="card"><h2>Lore</h2>${d.lore.mode === 'fichier' ? `<p>Fichier envoyé : <b>${esc(d.lore.fileName)}</b></p><div class="row"><button class="btn sm" id="lf">Télécharger le fichier</button></div>` : kv(LORE.map(([k, t]) => [t, d.lore.sections[k]]))}</div>
+      <div class="card"><h2>Lore</h2>${d.lore.mode === 'fichier' ? `<p>Fichier envoyé : <b>${esc(d.lore.fileName)}</b></p><div class="row"><button class="btn sm" id="lf">Ouvrir le fichier</button></div>` : kv(LORE.map(([k, t]) => [t, d.lore.sections[k]]))}</div>
       ${fam ? `<div class="card acc" style="--acc:${fam.c}"><h2>Lore de la maison ${fam.n}</h2>${kv(NOBLE.map(([k, t]) => [t, d.noble[k]]))}</div>` : ''}
       <div class="card"><h2>Détail des réponses</h2>${g.qs.map((x, n) => `<div class="qa ${x.left ? 'f' : x.choice === x.answer ? 'ok' : 'no'}"><b>${n + 1}. ${esc(x.q)}</b>${x.left ? ' <span class="pill warn">faute : page quittée</span>' : ''}${x.o.map((o, j) => `<div class="o ${j === x.answer ? 'good' : j === x.choice ? 'bad' : ''}">${j === x.answer ? '✔' : j === x.choice ? '✘' : '·'} ${esc(o)}${j === x.choice ? ' ← réponse du candidat' : ''}</div>`).join('')}${x.choice === -1 ? '<div class="o bad">Aucune réponse</div>' : ''}<div class="o">${Math.round(x.ms / 1000)} s</div></div>`).join('')}</div>`, true);
     document.getElementById('back').onclick = panel;
@@ -350,7 +345,7 @@
       await call('DELETE', row.id, null, getKey()); LIST = LIST.filter(x => x.id !== row.id); panel();
     };
     const lf = document.getElementById('lf');
-    if (lf) lf.onclick = () => { const m = /^data:[^,]*,(.*)$/.exec(d.lore.fileData); const bin = atob(m ? m[1] : d.lore.fileData), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); download(new Blob([a]), d.lore.fileName); };
+    if (lf) lf.onclick = () => { const m = /^data:[^,]*,(.*)$/.exec(d.lore.fileData); const bin = atob(m ? m[1] : d.lore.fileData), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); const ext = (/\.(\w+)$/.exec(d.lore.fileName) || [])[1]?.toLowerCase(); const type = { pdf: 'application/pdf', txt: 'text/plain;charset=utf-8', rtf: 'text/plain;charset=utf-8' }[ext] || 'application/octet-stream'; window.open(URL.createObjectURL(new Blob([a], { type })), '_blank'); };
   }
 
   /* ---------- routage ---------- */
