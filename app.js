@@ -6,10 +6,10 @@
   const POLES = ['Aucun', 'Médical', 'Scientifique', 'Diplomatie', 'Occultisme', 'Ravitaillement', 'Torture'];
   const TARGETS = ['Apôtre', 'Archonte', 'Disciple'];
   const FAMS = {
-    zogratis: { n: 'Zogratis', sg: '♛', c: '#e0b43a', t: 'La lignée souveraine', d: 'Le pouvoir revient à ceux capables de le conserver.' },
-    snyle: { n: 'Snyle', sg: '⛨', c: '#6fa3e8', t: 'Le Bouclier de Spade', d: 'Les armées et la défense du Royaume.' },
-    niaflem: { n: 'Niaflem', sg: '✦', c: '#a77bff', t: 'Savoir et archives', d: 'La recherche, les archives, la mémoire de Spade.' },
-    grinberryall: { n: 'Grinberryall', sg: '❦', c: '#4fc79a', t: 'L’ancienne maison royale', d: 'Famille régnante avant les Zogratis, déchue mais jamais oubliée.' },
+    zogratis: { n: 'Zogratis', sg: '♛︎', c: '#e0b43a', t: 'La lignée souveraine', d: 'Le pouvoir revient à ceux capables de le conserver.' },
+    snyle: { n: 'Snyle', sg: '⛨︎', c: '#6fa3e8', t: 'Le Bouclier de Spade', d: 'Les armées et la défense du Royaume.' },
+    niaflem: { n: 'Niaflem', sg: '✦︎', c: '#a77bff', t: 'Savoir et archives', d: 'La recherche, les archives, la mémoire de Spade.' },
+    grinberryall: { n: 'Grinberryall', sg: '❦︎', c: '#4fc79a', t: 'L’ancienne maison royale', d: 'Famille régnante avant les Zogratis, déchue mais jamais oubliée.' },
   };
   const LORE = [
     ['origine', 'Origines', 'D’où viens-tu ? Ta famille, ton lieu de naissance, ton milieu social.'],
@@ -30,21 +30,31 @@
   ];
   const QUIZ_SIZE = 20, LIMIT = 90, KEY = 'spade_cand_etat', SALT = 'spade-hg-2026-v1';
   const S = { form: {}, origin: 'commun', family: '', noble: {}, lore: { mode: 'modele', sections: {}, fileName: '', fileData: '' } };
-  const view = (html, wide) => { root.innerHTML = html; root.className = wide ? 'wide' : ''; root.style.animation = 'none'; void root.offsetWidth; root.style.animation = ''; window.scrollTo(0, 0); };
+  const view = (html, wide) => { document.body.classList.remove('is-home'); root.innerHTML = html; root.className = wide ? 'wide' : ''; root.style.animation = 'none'; void root.offsetWidth; root.style.animation = ''; window.scrollTo(0, 0); };
   const steps = n => `<div class="steps">${['Dossier', 'Lore', 'Épreuve', 'Envoi'].map((t, i) => `<div class="st ${i < n ? 'ok' : i === n ? 'on' : ''}" data-n="${i + 1}">${t}</div>`).join('')}</div>`;
   const shuffle = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; };
   const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
   const enc = s => { const b = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(o); };
   const dec = s => { const o = atob(s), b = new Uint8Array(o.length); for (let i = 0; i < o.length; i++) b[i] = o.charCodeAt(i); return new TextDecoder().decode(b); };
 
-  /* ---------- fond : braises ---------- */
+  /* ---------- fond : neige et éclats ---------- */
   (() => {
     const c = document.getElementById('fx'), x = c.getContext('2d'); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     let w, h, P = [];
-    const mk = init => ({ x: Math.random() * w, y: init ? Math.random() * h : h + 10, r: .6 + Math.random() * 1.8, v: .15 + Math.random() * .5, d: Math.random() * 6.28, a: .15 + Math.random() * .5, g: Math.random() < .25 });
-    const fit = () => { w = c.width = innerWidth; h = c.height = innerHeight; P = Array.from({ length: Math.min(70, Math.floor(w / 22)) }, () => mk(true)); };
+    const mk = init => { const z = Math.random(); return { x: Math.random() * w, y: init ? Math.random() * h : -10, z, r: .5 + z * 2.2, v: .25 + z * 1.1, d: Math.random() * 6.28, s: .004 + Math.random() * .01, a: .25 + z * .6, g: Math.random() < .08 }; };
+    const fit = () => { w = c.width = innerWidth; h = c.height = innerHeight; P = Array.from({ length: Math.min(140, Math.floor(w / 10)) }, () => mk(true)); };
     addEventListener('resize', fit); fit();
-    (function loop() { x.clearRect(0, 0, w, h); for (const p of P) { p.y -= p.v; p.d += .012; p.x += Math.sin(p.d) * .35; if (p.y < -10) Object.assign(p, mk(false)); x.beginPath(); x.fillStyle = p.g ? `rgba(193,39,45,${p.a})` : `rgba(240,200,90,${p.a})`; x.shadowBlur = 10; x.shadowColor = p.g ? '#c1272d' : '#d4af37'; x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } requestAnimationFrame(loop); })();
+    (function loop() {
+      x.clearRect(0, 0, w, h);
+      for (const p of P) {
+        p.y += p.v; p.d += p.s; p.x += Math.sin(p.d) * (.3 + p.z * .5);
+        if (p.y > h + 10) Object.assign(p, mk(false));
+        x.beginPath(); x.shadowBlur = p.g ? 12 : 6 * p.z; x.shadowColor = p.g ? '#f5e2a6' : '#bfe6ff';
+        x.fillStyle = p.g ? `rgba(245,226,166,${p.a})` : `rgba(225,243,255,${p.a})`;
+        x.arc(p.x, p.y, p.r, 0, 6.28); x.fill();
+      }
+      requestAnimationFrame(loop);
+    })();
   })();
 
   const halo = () => `<div class="halo"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><path id="hp" d="M150,150 m-118,0 a118,118 0 1,1 236,0 a118,118 0 1,1 -236,0"/></defs><circle cx="150" cy="150" r="138" class="h1"/><circle cx="150" cy="150" r="100" class="h2"/><text class="ht"><textPath href="#hp">♠ TROIS VOLONTÉS · UN ROYAUME · UN ORDRE ♠ SERVIR JUSQU’AU BOUT DU DEVOIR ·</textPath></text></svg><div class="sigil">♠</div></div>`;
@@ -75,10 +85,11 @@
       <p>Les Hauts Gradés guident le Royaume sous l’autorité du Souverain. Prouve que ton nom mérite d’être prononcé parmi eux.</p>
       <div class="row" style="justify-content:center;margin-top:30px"><button class="btn big" id="go">Commencer ma candidature</button></div></div>
       <div class="stats"><div><b>3</b><span>étapes</span></div><div><b>20</b><span>questions</span></div><div><b>90 s</b><span>par question</span></div><div><b>~30</b><span>minutes</span></div></div>
-      <div class="pillars"><div class="pillar"><i>I</i><span>♠</span><b>Ton dossier</b><p>Identité, parcours, motivation, et ta maison si tu es de sang noble.</p></div>
-      <div class="pillar"><i>II</i><span>♦</span><b>Ton lore</b><p>Écris l’histoire de ton personnage, ou envoie le fichier qui la raconte.</p></div>
-      <div class="pillar"><i>III</i><span>♣</span><b>Ton épreuve</b><p>Vingt questions sur le Royaume. Aucune faveur, aucune seconde chance.</p></div></div>
+      <div class="pillars"><div class="pillar"><i>I</i><span><s>♠</s></span><b>Ton dossier</b><p>Identité, parcours, motivation, et ta maison si tu es de sang noble.</p></div>
+      <div class="pillar"><i>II</i><span><s>♦</s></span><b>Ton lore</b><p>Écris l’histoire de ton personnage, ou envoie le fichier qui la raconte.</p></div>
+      <div class="pillar"><i>III</i><span><s>♣</s></span><b>Ton épreuve</b><p>Vingt questions sur le Royaume. Aucune faveur, aucune seconde chance.</p></div></div>
       <div class="card quote"><p>« Trois volontés. Un royaume. Un ordre. »</p><p class="hint">Prévois une trentaine de minutes, au calme. Réponds seul et sérieusement : chaque candidat reçoit des questions différentes.</p></div>`);
+    document.body.classList.add('is-home');
     document.getElementById('go').onclick = stepForm;
   }
 
@@ -224,7 +235,7 @@
     const q = st.qs[st.idx], n = st.idx + 1;
     const dots = st.qs.map((_, i) => `<i class="${i < st.idx ? 'done' : i === st.idx ? 'cur' : ''}"></i>`).join('');
     view(`${steps(2)}<div class="card quiz"><div class="qhead"><span>Question ${n} / ${st.qs.length}</span><span id="sec">${LIMIT} s</span></div><div class="dots">${dots}</div>
-      <div class="qtext">${esc(q.q)}</div><div class="opts">${q.o.map((o, i) => `<button type="button" class="opt" data-i="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+      <div class="qtext">${esc(q.q)}</div><div class="opts">${q.o.map((o, i) => `<button type="button" class="opt" data-i="${i}"><b><s>${'ABCD'[i]}</s></b><span>${esc(o)}</span></button>`).join('')}</div>
       <div class="tbar" id="tbar"><i id="tb"></i></div><div class="row"><button class="btn" id="ok" disabled>Valider</button></div></div>`);
     const ok = document.getElementById('ok');
     document.querySelectorAll('.opt').forEach(b => b.onclick = () => { choice = +b.dataset.i; document.querySelectorAll('.opt').forEach(x => x.classList.toggle('sel', x === b)); ok.disabled = false; });
@@ -321,7 +332,7 @@
   function panel() {
     const n = LIST.length, avg = n ? Math.round(LIST.reduce((s, x) => s + x.pct, 0) / n) : 0, good = LIST.filter(x => x.pct >= 70).length;
     view(`<div class="toolbar"><div><small style="font:.78rem 'Cinzel',serif;letter-spacing:.4em;color:var(--mut)">PANEL HAUT GRADÉ</small><h1 style="font-size:1.9rem;color:var(--gold2)">Candidatures</h1></div><div class="row" style="margin:0"><button class="btn ghost sm" id="rf">Actualiser</button><button class="btn ghost sm" id="out">Se déconnecter</button></div></div>
-      <div class="pillars" style="margin:18px 0"><div class="pillar"><span>${n}</span><b>Candidatures</b></div><div class="pillar"><span>${avg} %</span><b>Réussite moyenne</b></div><div class="pillar"><span>${good}</span><b>À 70 % ou plus</b></div></div>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:22px 0"><div><b>${n}</b><span>candidatures</span></div><div><b>${avg} %</b><span>réussite moyenne</span></div><div><b>${good}</b><span>à 70 % ou plus</span></div></div>
       <div class="card"><div class="toolbar"><input id="q" placeholder="Rechercher un nom, un Steam ID, un Discord…" value="${esc(q)}" style="flex:1;min-width:220px"><select id="sort" style="width:auto"><option value="pct">Meilleure réussite</option><option value="date">Plus récentes</option><option value="name">Nom</option></select></div><div id="rows"></div></div>`, true);
     document.getElementById('sort').value = sortBy;
     document.getElementById('rf').onclick = verif;
