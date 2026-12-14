@@ -137,7 +137,7 @@
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form).entries());
       for (const k in d) d[k] = String(d[k]).trim();
-      if (!/^7656\d{13}$/.test(d.steamId)) return err.textContent = 'Le Steam ID 64 doit contenir 17 chiffres et commencer par 7656.';
+      if (!/^7656119\d{10}$/.test(d.steamId)) return err.textContent = 'Le Steam ID 64 doit contenir 17 chiffres et commencer par 7656119.';
       if (d.first.length < 2 || d.last.length < 2) return err.textContent = 'Indique le prénom et le nom de ton personnage.';
       if (S.origin === 'noble' && !S.family) return err.textContent = 'Choisis la famille noble de ton personnage.';
       if (d.motivation.length < 80) return err.textContent = 'Développe ta motivation (80 caractères minimum).';
@@ -264,7 +264,7 @@
     const d = enc(JSON.stringify(data));
     return JSON.stringify({ spade: 1, d, s: await sha(SALT + d) });
   }
-  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3000' : 'https://spade-admin.onrender.com';
+  const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3000' : 'https://spade.yugen-black-clover.pro';
   fetch(API + '/api/cand/ping').catch(() => {}); // réveille le serveur pendant que le candidat remplit son dossier
   async function call(method, p, body, key) {
     const r = await fetch(API + '/api/cand/' + p, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'X-Admin-Key': key } : {}) }, body: body ? JSON.stringify(body) : undefined });
